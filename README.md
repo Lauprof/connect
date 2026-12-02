@@ -34,6 +34,8 @@ accounts/
 
 ## Render and Cloudinary
 
+Use a Render PostgreSQL database for persistent production data. Set `DATABASE_URL` in the web service to the database's internal connection URL. When `DATABASE_URL` is unset, local development uses `db.sqlite3`. The Render build script runs Django migrations, but switching from SQLite to PostgreSQL does not copy existing accounts or profile data; export and migrate any data you need to keep before switching.
+
 Profile photos use Cloudinary as Django's default file storage, and the templates render the URL returned by each image field. Set `CLOUD_NAME`, `API_KEY`, and `API_SECRET` in the Render service's environment; these names are read directly by `config/settings.py`. Also set `DJANGO_SECRET_KEY`, `DJANGO_DEBUG=false`, and `DJANGO_ALLOWED_HOSTS`. Do not commit these values or the local `.env` file.
 
 New uploads will be stored in Cloudinary and remain available across Render deploys. Files already stored in a local `media/` directory are not copied automatically; migrate them to Cloudinary or upload them again. Keep the production database persistent as well, since Cloudinary stores the image files while Django stores the profile and image records.
