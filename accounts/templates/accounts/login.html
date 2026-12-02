@@ -1,0 +1,50 @@
+{% extends "accounts/base.html" %}
+{% block title %}Log in{% endblock %}
+{% block content %}
+<section class="row align-items-center justify-content-center  container-fluid">
+  <div class="col-lg-6 p-3">
+    <div class="auth-intro">
+      
+      <h1 class="display-heading mb-3">Make room<br>for a real connection.</h1>
+      <p class="lead text-body-secondary mb-0">Meet people who are looking for the same kind of connection you are.</p>
+    </div>
+  </div>
+  <div class="col-sm-10 col-md-8 col-lg-5 col-xl-4">
+    <div class="card border-0 shadow-sm rounded-4">
+      <div class="card-body p-4 p-lg-5">
+        <p class="eyebrow text-uppercase fw-semibold">Welcome back</p>
+        <h2 class="h3 mb-4">Log in to Connect</h2>
+        <form method="post">
+          {% csrf_token %}
+          {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+          {% for field in form %}
+            <div class="mb-3">
+              <label class="form-label fw-semibold" for="{{ field.id_for_label }}">{{ field.label }}</label>
+              {% if field.field.widget.input_type == "password" %}
+                <div class="input-group">
+                  {{ field }}
+                  <button
+                    class="btn btn-outline-secondary d-inline-flex align-items-center justify-content-center"
+                    type="button"
+                    aria-label="Show password"
+                    aria-controls="{{ field.id_for_label }}"
+                    aria-pressed="false"
+                    data-password-toggle>
+                    <i class="bi bi-eye" data-eye-open aria-hidden="true"></i>
+                    <i class="bi bi-eye-slash d-none" data-eye-closed aria-hidden="true"></i>
+                  </button>
+                </div>
+              {% else %}
+                {{ field }}
+              {% endif %}
+              {% for error in field.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+            </div>
+          {% endfor %}
+          <button class="btn btn-primary w-100 py-2 mt-2" type="submit">Log in</button>
+        </form>
+        <p class="text-center text-body-secondary small mt-4 mb-0">New here? <a class="fw-semibold" href="{% url 'signup' %}">Create an account</a></p>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

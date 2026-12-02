@@ -1,0 +1,123 @@
+{% extends "accounts/base.html" %}
+{% block title %}Discover{% endblock %}
+{% block content %}
+
+{% if profiles %}
+  <section class="row g-4 justify-content-center" aria-label="People to discover">
+    {% for profile in profiles %}
+      <article class="col-sm-6 col-lg-4">
+        <div class="card h-100 border-0 shadow-sm rounded-4 overflow-hidden">
+          <div class="position-relative">
+            <div class="ratio ratio-4x3 profile-photo">
+              {% for photo in profile.photos.all %}
+                {% if forloop.first %}
+                  <button
+                    class="profile-gallery-trigger w-100 h-100 p-0 border-0 bg-transparent"
+                    type="button"
+                    data-bs-toggle="modal"
+                    data-bs-target="#profileGallery{{ profile.pk }}"
+                    data-gallery-index="0"
+                    aria-label="View all photos of {{ profile.display_name }}">
+                    <img src="{{ photo.image.url }}" class="w-100 h-100 object-fit-cover" alt="">
+                    <span class="badge rounded-pill text-bg-dark position-absolute bottom-0 end-0 m-3">
+                      <i class="bi bi-images" aria-hidden="true"></i> {{ profile.photos.all|length }} photos
+                    </span>
+                  </button>
+                {% endif %}
+              {% endfor %}
+            </div>
+            <span class="badge rounded-pill text-bg-light position-absolute bottom-0 start-0 m-3 pe-none">{{ profile.city }}</span>
+          </div>
+          {% if profile.photos.all|length > 1 %}
+            <div class="d-flex gap-2 overflow-auto px-3 pt-3">
+              {% for photo in profile.photos.all %}
+                {% if not forloop.first %}
+                  <button
+                    class="profile-thumbnail-button"
+                    type="button"
+                    data-bs-toggle="modal"
+                    data-bs-target="#profileGallery{{ profile.pk }}"
+                    data-gallery-index="{{ forloop.counter0 }}"
+                    aria-label="View photo {{ forloop.counter }} of {{ profile.display_name }}">
+                    <img src="{{ photo.image.url }}" class="profile-thumbnail rounded-2" alt="" loading="lazy">
+                  </button>
+                {% endif %}
+              {% endfor %}
+            </div>
+          {% endif %}
+          <div class="card-body d-flex flex-column p-4">
+            <h2 class="h4 mb-2">{{ profile.display_name }} <span class="text-body-secondary fs-6 fw-normal">{{ profile.age }}</span></h2>
+            <p class="small text-body-secondary mb-2">
+              {% if profile.distance_km is not None %}About {{ profile.distance_km }} km away{% else %}Distance unavailable · Same city{% endif %}
+            </p>
+            <div class="d-flex flex-wrap gap-1 mb-3">
+              {% for intention in profile.intent_labels %}
+                <span class="badge rounded-pill text-bg-light">{{ intention }}</span>
+              {% endfor %}
+            </div>
+            {% if not profile.shares_intentions %}
+              <p class="small text-body-secondary">Shown as a fallback because no selected intentions overlap.</p>
+            {% endif %}
+            <p class="text-body-secondary small flex-grow-1">{{ profile.bio }}</p>
+            <div class="d-flex justify-content-center gap-3 pt-2">
+              <form method="post" action="{% url 'interact' profile.user_id 'pass' %}">
+                {% csrf_token %}
+                <button class="btn btn-outline-secondary rounded-circle action-button" type="submit" aria-label="Pass on {{ profile.display_name }}">×</button>
+              </form>
+              <form method="post" action="{% url 'interact' profile.user_id 'like' %}">
+                {% csrf_token %}
+                <button class="btn btn-outline-danger rounded-circle action-button" type="submit" aria-label="Like {{ profile.display_name }}">♥</button>
+              </form>
+            </div>
+          </div>
+        </div>
+        <div class="modal fade" id="profileGallery{{ profile.pk }}" tabindex="-1" aria-labelledby="profileGalleryTitle{{ profile.pk }}" aria-hidden="true">
+          <div class="modal-dialog modal-dialog-centered modal-xl modal-fullscreen-sm-down">
+            <div class="modal-content bg-dark text-white">
+              <div class="modal-header border-0">
+                <h2 class="modal-title h5" id="profileGalleryTitle{{ profile.pk }}">{{ profile.display_name }} · Photos</h2>
+                <button class="btn-close btn-close-white" type="button" data-bs-dismiss="modal" aria-label="Close photo gallery"></button>
+              </div>
+              <div class="modal-body pt-0">
+                <div id="profileCarousel{{ profile.pk }}" class="carousel slide">
+                  <div class="carousel-inner">
+                    {% for photo in profile.photos.all %}
+                      <div class="carousel-item {% if forloop.first %}active{% endif %}">
+                        <img src="{{ photo.image.url }}" class="d-block w-100 gallery-image" alt="Photo {{ forloop.counter }} of {{ profile.display_name }}">
+                      </div>
+                    {% endfor %}
+                  </div>
+                  {% if profile.photos.all|length > 1 %}
+                    <button class="carousel-control-prev" type="button" data-bs-target="#profileCarousel{{ profile.pk }}" data-bs-slide="prev">
+                      <span class="carousel-control-prev-icon" aria-hidden="true"></span>
+                      <span class="visually-hidden">Previous photo</span>
+                    </button>
+                    <button class="carousel-control-next" type="button" data-bs-target="#profileCarousel{{ profile.pk }}" data-bs-slide="next">
+                      <span class="carousel-control-next-icon" aria-hidden="true"></span>
+                      <span class="visually-hidden">Next photo</span>
+                    </button>
+                    <div class="carousel-indicators position-relative mx-0 mt-3 mb-0">
+                      {% for photo in profile.photos.all %}
+                        <button type="button" data-bs-target="#profileCarousel{{ profile.pk }}" data-bs-slide-to="{{ forloop.counter0 }}" class="{% if forloop.first %}active{% endif %}" aria-label="Show photo {{ forloop.counter }}"{% if forloop.first %} aria-current="true"{% endif %}></button>
+                      {% endfor %}
+                    </div>
+                  {% endif %}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </article>
+    {% endfor %}
+  </section>
+{% else %}
+  <section class="card border-0 shadow-sm rounded-4 text-center mx-auto empty-state">
+    <div class="card-body p-5">
+      
+      
+      <p class="text-body-secondary mx-auto mb-4">You've seen all the profiles that match your preferences. Check back soon or update your profile.</p>
+      <a class="btn btn-primary" href="{% url 'profile' %}">Review preferences</a>
+    </div>
+  </section>
+{% endif %}
+{% endblock %}

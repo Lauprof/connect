@@ -1,0 +1,67 @@
+{% extends "accounts/base.html" %}
+{% block title %}Your profile{% endblock %}
+{% block content %}
+<section class="profile-page mx-auto">
+  <div class="mb-4">
+   
+    <h1 class="display-heading mb-2">{% if profile.is_complete %}Edit your profile{% else %}Let's make your profile{% endif %}</h1>
+    <p class="text-body-secondary mb-0">Share a little about who you are and who you'd like to meet. You must be 18 or older to join.</p>
+  </div>
+  <form method="post" enctype="multipart/form-data" class="card card-body border-0 shadow-sm rounded-4 p-4 p-md-5">
+    {% csrf_token %}
+    <div class="row g-3">
+      {% for field in form %}
+        {% if field.is_hidden %}
+          {{ field }}
+        {% else %}
+          <div class="{% if field.name == 'bio' or field.name == 'looking_for' %}col-12{% else %}col-md-6{% endif %}">
+            <label class="form-label fw-semibold" for="{{ field.id_for_label }}">{{ field.label }}</label>
+            {% if field.name == "looking_for" %}
+              <div>
+                {% for choice in field %}
+                  <div class="form-check">
+                    {{ choice.tag }}
+                    <label class="form-check-label" for="{{ choice.id_for_label }}">{{ choice.choice_label }}</label>
+                  </div>
+                {% endfor %}
+              </div>
+            {% else %}
+              {{ field }}
+            {% endif %}
+            {% if field.name == "date_of_birth" %}<div class="form-text">Your exact birthday is never shown on your profile.</div>{% endif %}
+            {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+            {% for error in field.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+          </div>
+        {% endif %}
+      {% endfor %}
+      <div class="col-12">
+        <label class="form-label fw-semibold">Location for suggestions</label>
+        <p class="form-text">Location is optional. We round it to about 1 km and never show your coordinates. If either person skips location, suggestions fall back to the same city.</p>
+        <div class="d-flex flex-wrap align-items-center gap-2">
+          <button class="btn btn-outline-primary" type="button" data-request-location>Use my approximate location</button>
+          <button class="btn btn-outline-secondary" type="button" data-clear-location>Clear location</button>
+          <span class="small text-body-secondary" data-location-status role="status">
+            {% if profile.latitude is not None %}Approximate location saved.{% else %}No location saved; same-city suggestions will be used.{% endif %}
+          </span>
+        </div>
+      </div>
+      {% if profile.photos.exists %}
+        <div class="col-12">
+          <h2 class="h6 mb-3">Current photos</h2>
+          <div class="row row-cols-2 row-cols-md-4 g-3">
+            {% for photo in profile.photos.all %}
+              <div class="col">
+                <div class="ratio ratio-1x1">
+                  <img src="{{ photo.image.url }}" class="w-100 h-100 object-fit-cover rounded-3" alt="Profile photo {{ forloop.counter }}">
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        </div>
+      {% endif %}
+      {% if form.non_field_errors %}<div class="col-12 text-danger small">{{ form.non_field_errors }}</div>{% endif %}
+      <div class="col-12 pt-2"><button class="btn btn-primary px-4" type="submit">Save and discover</button></div>
+    </div>
+  </form>
+</section>
+{% endblock %}
