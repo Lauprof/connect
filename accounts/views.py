@@ -71,6 +71,26 @@ def profile_edit(request):
 
 
 @login_required
+@require_POST
+def delete_profile_photo(request, photo_id):
+    photo = get_object_or_404(
+        ProfilePhoto, pk=photo_id, profile__user=request.user
+    )
+    is_last_photo = photo.profile.photos.count() == 1
+    photo.image.delete(save=False)
+    photo.delete()
+
+    if is_last_photo:
+        messages.success(
+            request,
+            "Photo deleted. Upload at least one photo to complete your profile.",
+        )
+    else:
+        messages.success(request, "Profile photo deleted.")
+    return redirect("profile")
+
+
+@login_required
 def discover(request):
     profile, _ = Profile.objects.get_or_create(user=request.user)
     if not profile.is_complete:

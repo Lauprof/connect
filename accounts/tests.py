@@ -1,7 +1,8 @@
 from decimal import Decimal
 from io import BytesIO
+from pathlib import Path
 import tempfile
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone as datetime_timezone
 
 from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -42,7 +43,17 @@ def create_profile(username, **profile_fields):
 class DatingFlowTests(TestCase):
     def setUp(self):
         self.media_directory = tempfile.TemporaryDirectory()
-        self.media_settings = override_settings(MEDIA_ROOT=self.media_directory.name)
+        self.media_settings = override_settings(
+            MEDIA_ROOT=self.media_directory.name,
+            STORAGES={
+                "default": {
+                    "BACKEND": "django.core.files.storage.FileSystemStorage"
+                },
+                "staticfiles": {
+                    "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"
+                },
+            },
+        )
         self.media_settings.enable()
         self.alex = create_profile("alex")
         self.jamie = create_profile("jamie", gender=Profile.Gender.MAN)
@@ -255,6 +266,76 @@ class DatingFlowTests(TestCase):
         self.assertEqual(profile.photos.count(), 2)
         self.assertTrue(profile.is_complete)
 
+    def test_owner_can_delete_photos_and_last_photo_requires_reupload(self):
+        extra_photo = ProfilePhoto.objects.create(
+            profile=self.alex,
+            image=make_test_image("alex-second.png"),
+        )
+        first_photo = self.alex.photos.first()
+        first_photo_path = Path(first_photo.image.path)
+        extra_photo_path = Path(extra_photo.image.path)
+
+        profile_page = self.client.get(reverse("profile"))
+        self.assertContains(
+            profile_page,
+            f'form="delete-profile-photo-{first_photo.pk}"',
+        )
+        self.assertTrue(first_photo_path.exists())
+        self.assertEqual(
+            self.client.get(
+                reverse("delete_profile_photo", args=(first_photo.pk,))
+            ).status_code,
+            405,
+        )
+
+        response = self.client.post(
+            reverse("delete_profile_photo", args=(first_photo.pk,))
+        )
+
+        self.assertRedirects(response, reverse("profile"))
+        self.assertFalse(first_photo_path.exists())
+        self.assertFalse(ProfilePhoto.objects.filter(pk=first_photo.pk).exists())
+        self.alex.refresh_from_db()
+        self.assertTrue(self.alex.is_complete)
+
+        response = self.client.post(
+            reverse("delete_profile_photo", args=(extra_photo.pk,))
+        )
+
+        self.assertRedirects(response, reverse("profile"))
+        self.assertFalse(extra_photo_path.exists())
+        self.alex.refresh_from_db()
+        self.assertFalse(self.alex.is_complete)
+        profile_page = self.client.get(reverse("profile"))
+        self.assertContains(profile_page, 'name="photos"')
+        self.assertContains(profile_page, "required")
+        response = self.client.post(
+            reverse("profile"),
+            {
+                "display_name": self.alex.display_name,
+                "date_of_birth": self.alex.date_of_birth.isoformat(),
+                "gender": self.alex.gender,
+                "interested_in": self.alex.interested_in,
+                "city": self.alex.city,
+                "bio": self.alex.bio,
+                "looking_for": self.alex.looking_for,
+                "max_distance_km": self.alex.max_distance_km,
+            },
+        )
+        self.assertContains(response, "Upload at least one profile photo.")
+
+    def test_user_cannot_delete_another_profiles_photo(self):
+        photo = self.jamie.photos.first()
+        photo_path = Path(photo.image.path)
+
+        response = self.client.post(
+            reverse("delete_profile_photo", args=(photo.pk,))
+        )
+
+        self.assertEqual(response.status_code, 404)
+        self.assertTrue(ProfilePhoto.objects.filter(pk=photo.pk).exists())
+        self.assertTrue(photo_path.exists())
+
     def test_profile_photo_upload_limit_is_four(self):
         user = User.objects.create_user(
             username="manyphotos", password="A-secure-test-password-123"
@@ -359,3 +440,23 @@ class DatingFlowTests(TestCase):
         response = self.client.get(reverse("conversation", args=(match.pk,)))
 
         self.assertRedirects(response, reverse("matches"))
+
+    def test_conversation_timestamps_use_east_africa_time(self):
+        match = Match.objects.create(
+            user1=min(self.alex.user, self.jamie.user, key=lambda user: user.pk),
+            user2=max(self.alex.user, self.jamie.user, key=lambda user: user.pk),
+        )
+        message = Message.objects.create(
+            match=match,
+            sender=self.alex.user,
+            body="Timezone test",
+        )
+        Message.objects.filter(pk=message.pk).update(
+            created_at=datetime(
+                2025, 1, 15, 18, 30, tzinfo=datetime_timezone.utc
+            )
+        )
+
+        response = self.client.get(reverse("conversation", args=(match.pk,)))
+
+        self.assertContains(response, "Jan 15, 9:30 p.m.")

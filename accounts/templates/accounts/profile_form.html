@@ -51,8 +51,17 @@
           <div class="row row-cols-2 row-cols-md-4 g-3">
             {% for photo in profile.photos.all %}
               <div class="col">
-                <div class="ratio ratio-1x1">
-                  <img src="{{ photo.image.url }}" class="w-100 h-100 object-fit-cover rounded-3" alt="Profile photo {{ forloop.counter }}">
+                <div class="d-grid gap-2">
+                  <div class="ratio ratio-1x1">
+                    <img src="{{ photo.image.url }}" class="w-100 h-100 object-fit-cover rounded-3" alt="Profile photo {{ forloop.counter }}">
+                  </div>
+                  <button
+                    class="btn btn-outline-danger btn-sm"
+                    type="submit"
+                    form="delete-profile-photo-{{ photo.pk }}"
+                    aria-label="Delete profile photo {{ forloop.counter }}">
+                    <i class="bi bi-trash" aria-hidden="true"></i> Delete photo
+                  </button>
                 </div>
               </div>
             {% endfor %}
@@ -63,5 +72,13 @@
       <div class="col-12 pt-2"><button class="btn btn-primary px-4" type="submit">Save and discover</button></div>
     </div>
   </form>
+  {% for photo in profile.photos.all %}
+    <form
+      id="delete-profile-photo-{{ photo.pk }}"
+      method="post"
+      action="{% url 'delete_profile_photo' photo.pk %}">
+      {% csrf_token %}
+    </form>
+  {% endfor %}
 </section>
 {% endblock %}

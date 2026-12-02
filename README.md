@@ -20,7 +20,7 @@ accounts/
 
 - Account registration, login, and logout
 - Profile setup with an 18+ date-of-birth check
-- Required profile photo uploads, with up to four validated images (5 MB and 40 MP max each)
+- Required profile photo uploads, with up to four validated images (5 MB and 40 MP max each), and controls to delete individual photos
 - Clickable discovery photos with a Bootstrap carousel gallery
 - Gender, relationship-intention, and distance preferences for discovery
 - Approximate browser location is opt-in and rounded to about 1 km before saving
@@ -29,6 +29,7 @@ accounts/
 - Shared relationship intentions rank first; other preference-compatible profiles remain available as fallbacks
 - Like/pass actions and mutual-like matching
 - Private, text-only conversations for matched users
+- Conversation and match timestamps display in East Africa Time (`Africa/Nairobi`, UTC+3); timestamps are stored in UTC
 - Django admin screens for profiles, interactions, matches, and messages
 
 ## Render and Cloudinary

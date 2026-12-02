@@ -9,6 +9,11 @@ urlpatterns = [
     path("login/", views.ConnectLoginView.as_view(), name="login"),
     path("logout/", LogoutView.as_view(), name="logout"),
     path("profile/", views.profile_edit, name="profile"),
+    path(
+        "profile/photos/<int:photo_id>/delete/",
+        views.delete_profile_photo,
+        name="delete_profile_photo",
+    ),
     path("discover/", views.discover, name="discover"),
     path("interact/<int:user_id>/<str:kind>/", views.interact, name="interact"),
     path("matches/", views.matches, name="matches"),
