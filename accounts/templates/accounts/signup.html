@@ -14,7 +14,7 @@
       <div class="card-body p-4 p-lg-5">
         
         <h2 class="h3 mb-4">Create your account</h2>
-        <form method="post">
+        <form method="post" data-page-loading-form data-loading-message="Creating your account...">
           {% csrf_token %}
           {% for field in form %}
             <div class="mb-3">

@@ -14,7 +14,7 @@
       <div class="card-body p-4 p-lg-5">
         <p class="eyebrow text-uppercase fw-semibold">Welcome back</p>
         <h2 class="h3 mb-4">Log in to Connect</h2>
-        <form method="post">
+        <form method="post" data-page-loading-form data-loading-message="Signing you in...">
           {% csrf_token %}
           {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
           {% for field in form %}
